@@ -1,148 +1,122 @@
 'use client';
 
-import { Box, Button, Container, Link, Typography, Stack, IconButton } from "@mui/material";
-import NavigationLayout from "../_layouts/NavigationLayout";
-import EmailIcon from '@mui/icons-material/Email';
-import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import { Box, Button, Card, CardActionArea, Container, Stack, Typography } from '@mui/material';
+import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import GitHubIcon from '@mui/icons-material/GitHub';
-import TwitterIcon from '@mui/icons-material/Twitter';
-import '@fontsource/roboto/300.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import '@fontsource/roboto/700.css';
-import { useState, useEffect } from "react";
-import { Project } from "../_types/project";
-import { useProjects } from "../_hooks/useProjects";
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import SiteLayout from '../_layouts/SiteLayout';
+import SectionHeader from '../_common/SectionHeader';
+import { ErrorState, LoadingState } from '../_common/Status';
+import { usePortfolio } from '../_hooks/usePortfolio';
+
+function displayUrl(url: string) {
+  return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
+}
 
 export default function Contacts() {
+  const { data, loading, error, retry } = usePortfolio();
+  const c = data?.contacts;
 
-        const [project, setProject] = useState<Project>({
-          homePageHeader: '',
-          homePageBody: '',
-          homePageImage: '',
-          homePageSkills: [],
-          projects: [],
-          aboutMe: '',
-          contacts: {
-                email: '',
-          linkedinUrl: '',
-          githubUrl: ''
-          },
-        });
-    
-        useEffect(() => {
-      
-          // Load data only if token exists
-          useProjects()
-            .then((res) => {
-              if (res.status === 401) {
-                throw new Error('Unauthorized');
-              }
-              return res.json();
-            })
-            .then((data) => setProject(data))
-            .catch(() => {});
-        }, []);
-  const contacts = [
-    {
-      name: "Email",
-      href: "mailto:"+project.contacts.email,
-      icon: <EmailIcon />,
-      color: "#D44638",
-    },
-    {
-      name: "LinkedIn",
-      href: project.contacts.linkedinUrl,
-      icon: <LinkedInIcon />,
-      color: "#0077B5",
-    },
-    {
-      name: "GitHub",
-      href: project.contacts.githubUrl,
-      icon: <GitHubIcon />,
-      color: "#333",
-    }
-  ];
+  const channels = c
+    ? [
+        c.email && {
+          name: 'Email',
+          value: c.email,
+          href: `mailto:${c.email}`,
+          icon: <EmailOutlinedIcon />,
+          color: '#2563EB',
+          external: false,
+        },
+        c.linkedinUrl && {
+          name: 'LinkedIn',
+          value: displayUrl(c.linkedinUrl),
+          href: c.linkedinUrl,
+          icon: <LinkedInIcon />,
+          color: '#0A66C2',
+          external: true,
+        },
+        c.githubUrl && {
+          name: 'GitHub',
+          value: displayUrl(c.githubUrl),
+          href: c.githubUrl,
+          icon: <GitHubIcon />,
+          color: '#0F172A',
+          external: true,
+        },
+      ].filter((x): x is Exclude<typeof x, '' | undefined> => Boolean(x))
+    : [];
 
   return (
-    <NavigationLayout>
-      <Container
-        sx={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          py: 8,
-        }}
-      >
-        {/* HEADER */}
-        <Typography
-          variant="h3"
-          fontWeight={700}
-          textAlign="center"
-          gutterBottom
-        >
-          Let’s Connect!
-        </Typography>
+    <SiteLayout>
+      <Container maxWidth="md" sx={{ py: { xs: 6, md: 10 } }}>
+        <SectionHeader
+          asPageTitle
+          eyebrow="Contact"
+          title="Let's connect"
+          subtitle="Whether it's a role, a project, a collaboration or just a hello, I'd love to hear from you. I usually reply within a couple of days."
+        />
 
-        <Typography
-          variant="h6"
-          color="text.secondary"
-          textAlign="center"
-          sx={{ mb: 6, maxWidth: 600 }}
-        >
-          I’d love to hear from you. Whether it’s a project inquiry, a collaboration, or just a hello, reach out through any of the options below.
-        </Typography>
+        {loading && !data && <LoadingState />}
+        {error && !data && <ErrorState message={error} onRetry={retry} />}
 
-        {/* CONTACT OPTIONS */}
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={3} alignItems="center">
-          {contacts.map((contact) => (
-            <Button
-              key={contact.name}
-              component={Link}
-              href={contact.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="outlined"
-              startIcon={contact.icon}
-              sx={{
-                borderColor: contact.color,
-                color: contact.color,
-                textTransform: "none",
-                fontWeight: 500,
-                px: 3,
-                py: 1.5,
-                "&:hover": {
-                  backgroundColor: `${contact.color}22`, // subtle hover
-                },
-              }}
-            >
-              {contact.name}
-            </Button>
-          ))}
-        </Stack>
+        {data && (
+          <>
+            <Stack spacing={2}>
+              {channels.map((ch) => (
+                <Card key={ch.name} sx={{ '&:hover': { borderColor: ch.color, boxShadow: '0 12px 24px -16px rgba(15,23,42,0.3)' } }}>
+                  <CardActionArea
+                    href={ch.href}
+                    target={ch.external ? '_blank' : undefined}
+                    rel={ch.external ? 'noopener noreferrer' : undefined}
+                    sx={{ p: { xs: 2.5, sm: 3 }, display: 'flex', alignItems: 'center', gap: 2.5, justifyContent: 'flex-start' }}
+                  >
+                    <Box
+                      sx={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 2.5,
+                        display: 'grid',
+                        placeItems: 'center',
+                        flexShrink: 0,
+                        color: ch.color,
+                        bgcolor: `${ch.color}14`,
+                      }}
+                    >
+                      {ch.icon}
+                    </Box>
+                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                      <Typography fontWeight={600}>{ch.name}</Typography>
+                      <Typography variant="body2" color="text.secondary" noWrap>
+                        {ch.value}
+                      </Typography>
+                    </Box>
+                    <ArrowOutwardIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                  </CardActionArea>
+                </Card>
+              ))}
+            </Stack>
 
-        {/* OPTIONAL CTA BUTTON */}
-        <Box sx={{ mt: 6 }}>
-          <Button
-            component={Link}
-            href="mailto:zhengying@example.com"
-            variant="contained"
-            size="large"
-            sx={{
-              textTransform: "none",
-              fontWeight: 600,
-              px: 5,
-              py: 1.8,
-              backgroundColor: "#1F2937",
-              "&:hover": { backgroundColor: "#111827" },
-            }}
-          >
-            Send an Email
-          </Button>
-        </Box>
+            {c?.email && (
+              <Box sx={{ mt: 6, textAlign: 'center' }}>
+                <Button
+                  href={`mailto:${c.email}`}
+                  variant="contained"
+                  color="secondary"
+                  size="large"
+                  startIcon={<EmailOutlinedIcon />}
+                >
+                  Send me an email
+                </Button>
+              </Box>
+            )}
+
+            {channels.length === 0 && (
+              <Typography color="text.secondary">Contact details will be added soon.</Typography>
+            )}
+          </>
+        )}
       </Container>
-    </NavigationLayout>
+    </SiteLayout>
   );
 }

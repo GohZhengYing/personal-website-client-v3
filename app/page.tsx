@@ -1,123 +1,210 @@
 'use client';
 
-import { Box, Button, Card, CardContent, Container, Grid, Typography } from "@mui/material";
-import NavigationLayout from "./_layouts/NavigationLayout";
-import '@fontsource/roboto/300.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import '@fontsource/roboto/700.css';
-import { Project } from "./_types/project";
-import { useState, useEffect } from "react";
-import SkillCard from "./_common/SkillCard";
-import { useProjects } from "./_hooks/useProjects";
-import { padding } from "@mui/system";
+import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import NextLink from 'next/link';
+import SiteLayout from './_layouts/SiteLayout';
+import SkillCard from './_common/SkillCard';
+import ProjectCard from './_common/ProjectCard';
+import SectionHeader from './_common/SectionHeader';
+import { ErrorState, LoadingState } from './_common/Status';
+import { usePortfolio } from './_hooks/usePortfolio';
+
+const FEATURED_COUNT = 3;
 
 export default function Home() {
-  // Common button styles
-  const buttonBase = {
-    fontFamily: 'Roboto',
-    fontWeight: 500,
-    textTransform: 'none',
-  };
-
-  const [project, setProject] = useState<Project>({
-    homePageHeader: '',
-    homePageBody: '',
-    homePageImage: '',
-    homePageSkills: [],
-    projects: [],
-    aboutMe: '',
-    contacts: {
-      email: '',
-      linkedinUrl: '',
-      githubUrl: ''
-    },
-  });
-
-  useEffect(() => {
-
-    // Load data only if token exists
-    useProjects()
-      .then((res) => {
-        if (res.status === 401) {
-          throw new Error('Unauthorized');
-        }
-        return res.json();
-      })
-      .then((data) => setProject(data))
-      .catch(() => { });
-  }, []);
+  const { data, loading, error, retry } = usePortfolio();
 
   return (
-    <NavigationLayout>
+    <SiteLayout>
+      {loading && !data && <LoadingState />}
+      {error && !data && <ErrorState message={error} onRetry={retry} />}
 
-      <Container maxWidth="lg">
-        {/* HERO SECTION */}
-        <Box sx={{ py: 10, textAlign: 'center' }}>
-          <Typography
-            fontWeight={700}
-            gutterBottom
+      {data && (
+        <>
+          {/* HERO */}
+          <Box
+            component="section"
             sx={{
-              fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' }, // adjust sizes as needed
+              position: 'relative',
+              overflow: 'hidden',
+              background:
+                'radial-gradient(60rem 30rem at 85% -10%, rgba(37, 99, 235, 0.12), transparent 60%), radial-gradient(40rem 24rem at -10% 110%, rgba(15, 23, 42, 0.06), transparent 60%)',
             }}
           >
-            {project.homePageHeader}
-          </Typography>
+            <Container maxWidth="lg" sx={{ py: { xs: 8, md: 14 } }}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', md: data.homePageImage ? '1.4fr 1fr' : '1fr' },
+                  gap: { xs: 6, md: 8 },
+                  alignItems: 'center',
+                }}
+              >
+                <Box sx={{ textAlign: { xs: 'center', md: 'left' }, order: { xs: 2, md: 1 } }}>
+                  <Typography
+                    component="h1"
+                    variant="h1"
+                    sx={{ fontSize: { xs: '2.25rem', sm: '3rem', md: '3.75rem' }, mb: 3 }}
+                  >
+                    {data.homePageHeader}
+                  </Typography>
+                  <Typography
+                    color="text.secondary"
+                    sx={{
+                      fontSize: { xs: '1.05rem', md: '1.2rem' },
+                      lineHeight: 1.75,
+                      maxWidth: 620,
+                      mx: { xs: 'auto', md: 0 },
+                      mb: 5,
+                      whiteSpace: 'pre-line',
+                    }}
+                  >
+                    {data.homePageBody}
+                  </Typography>
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={2}
+                    justifyContent={{ xs: 'center', md: 'flex-start' }}
+                  >
+                    <Button
+                      component={NextLink}
+                      href="/projects"
+                      variant="contained"
+                      color="secondary"
+                      size="large"
+                      endIcon={<ArrowForwardIcon />}
+                    >
+                      View my work
+                    </Button>
+                    <Button component={NextLink} href="/contacts" variant="outlined" color="secondary" size="large">
+                      Get in touch
+                    </Button>
+                  </Stack>
+                </Box>
 
-          {project.homePageImage && <img src={project.homePageImage} width={200} />}
-          <Typography
-            variant="h6"
-            color="text.secondary"
-            sx={{ mb: 4, maxWidth: '720px', mx: 'auto' }}
-          >
-            {project.homePageBody}
-          </Typography>
-
-          <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 2 }}>
-            <Button
-              href="/projects"
-              variant="contained"
-              sx={{
-                ...buttonBase,
-                mt: 2,
-                backgroundColor: '#1F2937',
-                '&:hover': { backgroundColor: '#111827' },
-              }}
-            >
-              View My Work
-            </Button>
-
-            <Button
-              href="/contacts"
-              variant="outlined"
-              sx={{
-                ...buttonBase,
-                mt: 2,
-                color: '#1F2937',
-                borderColor: '#1F2937',
-              }}
-            >
-              Contact Me
-            </Button>
+                {data.homePageImage && (
+                  <Box sx={{ order: { xs: 1, md: 2 }, display: 'flex', justifyContent: 'center' }}>
+                    <Box
+                      sx={{
+                        position: 'relative',
+                        width: { xs: 200, sm: 260, md: '100%' },
+                        maxWidth: 380,
+                        aspectRatio: '1',
+                        '&::before': {
+                          content: '""',
+                          position: 'absolute',
+                          inset: 0,
+                          borderRadius: '32px',
+                          transform: 'rotate(6deg)',
+                          background: 'linear-gradient(135deg, #2563EB, #60A5FA)',
+                          opacity: 0.2,
+                        },
+                      }}
+                    >
+                      <Box
+                        component="img"
+                        src={data.homePageImage}
+                        alt={data.homePageHeader || 'Portrait'}
+                        sx={{
+                          position: 'relative',
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          borderRadius: '32px',
+                          border: '6px solid',
+                          borderColor: 'background.paper',
+                          boxShadow: '0 30px 60px -30px rgba(15, 23, 42, 0.45)',
+                          bgcolor: 'background.paper',
+                        }}
+                      />
+                    </Box>
+                  </Box>
+                )}
+              </Box>
+            </Container>
           </Box>
-        </Box>
 
-        {/* SKILLS SECTION */}
-        <Box sx={{ py: 6 }}>
-          <Typography variant="h4" fontWeight={600} gutterBottom>
-            My Skills
-          </Typography>
+          {/* SKILLS */}
+          {data.homePageSkills.length > 0 && (
+            <Box component="section" sx={{ py: { xs: 8, md: 10 }, bgcolor: 'background.paper', borderBlock: '1px solid', borderColor: 'divider' }}>
+              <Container maxWidth="lg">
+                <SectionHeader
+                  eyebrow="Toolkit"
+                  title="Skills & technologies"
+                  subtitle="The languages, frameworks and tools I use to design, build and ship software."
+                />
+                <Stack direction="row" flexWrap="wrap" gap={1.5}>
+                  {data.homePageSkills.map((skill) => (
+                    <SkillCard key={skill.skill} name={skill.skill} image={skill.image} />
+                  ))}
+                </Stack>
+              </Container>
+            </Box>
+          )}
 
-          <Grid container sx={{ mt: 1 }}>
-            {project.homePageSkills.map((skill) => (
-              <Grid key={skill.skill} sx={{ m: 0.3 }}>
-                <SkillCard name={skill.skill} image={skill.image} />
-              </Grid>
-            ))}
-          </Grid>
-        </Box>
-      </Container>
+          {/* FEATURED PROJECTS */}
+          {data.projects.length > 0 && (
+            <Box component="section" sx={{ py: { xs: 8, md: 12 } }}>
+              <Container maxWidth="lg">
+                <SectionHeader
+                  eyebrow="Portfolio"
+                  title="Featured projects"
+                  subtitle="A selection of things I've built recently."
+                  action={
+                    data.projects.length > FEATURED_COUNT && (
+                      <Button component={NextLink} href="/projects" endIcon={<ArrowForwardIcon />}>
+                        All projects
+                      </Button>
+                    )
+                  }
+                />
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+                    gap: 3,
+                  }}
+                >
+                  {data.projects.slice(0, FEATURED_COUNT).map((project, i) => (
+                    <ProjectCard key={`${project.title}-${i}`} project={project} />
+                  ))}
+                </Box>
+              </Container>
+            </Box>
+          )}
 
-    </NavigationLayout>
+          {/* CTA */}
+          <Box component="section" sx={{ pb: { xs: 8, md: 12 }, pt: data.projects.length ? 0 : { xs: 8, md: 12 } }}>
+            <Container maxWidth="lg">
+              <Paper
+                sx={{
+                  p: { xs: 4, md: 7 },
+                  textAlign: 'center',
+                  color: 'common.white',
+                  background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%)',
+                }}
+              >
+                <Typography component="h2" variant="h4" sx={{ mb: 1.5 }}>
+                  Let&apos;s build something together
+                </Typography>
+                <Typography sx={{ opacity: 0.8, maxWidth: 560, mx: 'auto', mb: 4 }}>
+                  Open to new opportunities, collaborations and interesting problems. I&apos;d love to hear from you.
+                </Typography>
+                <Button
+                  component={NextLink}
+                  href="/contacts"
+                  variant="contained"
+                  size="large"
+                  sx={{ bgcolor: 'common.white', color: 'secondary.main', '&:hover': { bgcolor: '#E2E8F0' } }}
+                >
+                  Contact me
+                </Button>
+              </Paper>
+            </Container>
+          </Box>
+        </>
+      )}
+    </SiteLayout>
   );
 }

@@ -1,33 +1,17 @@
 'use client';
 
-import {
-  TextField,
-  Typography,
-  Divider,
-} from '@mui/material';
-import { Dispatch, SetStateAction } from 'react';
-import { Project} from '../../_types/project';
-import { fileToBase64 } from '../../_services/FileToBase64';
+import { TextField } from '@mui/material';
+import { EditorProps } from './types';
 
-type AboutEditorComponentProps = {
-  project: Project;
-  setProject: Dispatch<SetStateAction<Project>>
-};
-
-export default function AboutEditorComponent({ project, setProject }: AboutEditorComponentProps) {
-
+export default function AboutEditorComponent({ project, update }: EditorProps) {
   return (
-      <>
-
-                  <TextField
-            label="About Me"
-            multiline
-            rows={4}
-            value={project.aboutMe}
-            onChange={(e) =>
-              setProject({ ...project, aboutMe: e.target.value })
-            }
-          />
-      </>
+    <TextField
+      label="About me"
+      multiline
+      minRows={6}
+      helperText="Line breaks are preserved on the About page."
+      value={project.aboutMe}
+      onChange={(e) => update({ aboutMe: e.target.value })}
+    />
   );
 }

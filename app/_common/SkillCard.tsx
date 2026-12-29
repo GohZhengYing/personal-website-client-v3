@@ -1,60 +1,44 @@
-'use client';
-
-import { Card, CardContent, Typography, Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
 type SkillCardProps = {
   name: string;
-  image: string;
+  image?: string;
 };
 
-const SkillCard = ({ name, image }: SkillCardProps) => {
+export default function SkillCard({ name, image }: SkillCardProps) {
   return (
-    <Card
-      variant="outlined"
+    <Box
       sx={{
-        height: '100%',
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
-        transition: '0.2s ease',
-        cursor: 'pointer',
+        gap: 1.25,
+        px: 2,
+        py: 1.25,
+        bgcolor: 'background.paper',
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 2.5,
+        transition: 'border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease',
         '&:hover': {
-          boxShadow: 3,
+          borderColor: 'primary.main',
           transform: 'translateY(-2px)',
+          boxShadow: '0 6px 16px -8px rgba(15, 23, 42, 0.25)',
         },
       }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.5,
-          p: { xs: 0.5, sm: 1 }
-        }}
-      >
-        {image && (
-          <Box
-            component="img"
-            src={image}
-            alt={name}
-            sx={{
-              width: { xs: 22, sm: 30 },
-              height: { xs: 22, sm: 30 },
-              objectFit: 'contain',
-              flexShrink: 0,
-            }}
-          />
-        )}
-
-        <Typography
-          fontWeight={500}
-          fontSize={{ xs: '0.9rem', sm: '1rem' }}
-          whiteSpace="nowrap"
-        >
-          {name}
-        </Typography>
-      </Box>
-    </Card>
+      {image && (
+        <Box
+          component="img"
+          src={image}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          sx={{ width: 24, height: 24, objectFit: 'contain', flexShrink: 0 }}
+        />
+      )}
+      <Typography fontWeight={500} fontSize="0.95rem" whiteSpace="nowrap">
+        {name}
+      </Typography>
+    </Box>
   );
-};
-
-export default SkillCard;
+}
