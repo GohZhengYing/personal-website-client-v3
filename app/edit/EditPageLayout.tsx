@@ -5,7 +5,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ErrorState, LoadingState } from '../_common/Status';
 import { setPortfolioCache } from '../_hooks/usePortfolio';
 import { ApiError, fetchPortfolio, getToken, logout, savePortfolio } from '../_lib/api';
@@ -21,9 +21,19 @@ import SkillsEditorComponent from './_components/SkillsEditorComponent';
 
 type Toast = { severity: 'success' | 'error'; message: string } | null;
 
+// Reads the login token without setting state in an effect. The server snapshot is
+// "signed out", so the prerendered page shows nothing until the browser checks.
+const noopSubscribe = () => () => {};
+const useHasToken = () =>
+  useSyncExternalStore(
+    noopSubscribe,
+    () => Boolean(getToken()),
+    () => false,
+  );
+
 export default function EditLayout() {
   const router = useRouter();
-  const [authed, setAuthed] = useState(false);
+  const authed = useHasToken();
   const [project, setProject] = useState<Project | null>(null);
   const [saved, setSaved] = useState<string>('');
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -38,24 +48,29 @@ export default function EditLayout() {
     router.replace('/login');
   }, [router]);
 
-  const load = useCallback(() => {
-    setLoadError(null);
+  // State is only set in the async callbacks, so this is safe to call from an effect.
+  const fetchContent = useCallback(() => {
     fetchPortfolio()
       .then((data) => {
         setProject(data);
         setSaved(JSON.stringify(data));
+        setLoadError(null);
       })
       .catch((e: Error) => setLoadError(e.message));
   }, []);
+
+  const retryLoad = () => {
+    setLoadError(null);
+    fetchContent();
+  };
 
   useEffect(() => {
     if (!getToken()) {
       router.replace('/login');
       return;
     }
-    setAuthed(true);
-    load();
-  }, [router, load]);
+    fetchContent();
+  }, [router, fetchContent]);
 
   // Warn before leaving the page with unsaved edits.
   useEffect(() => {
@@ -137,7 +152,7 @@ export default function EditLayout() {
         </Stack>
 
         {!project && !loadError && <LoadingState />}
-        {loadError && !project && <ErrorState message={loadError} onRetry={load} />}
+        {loadError && !project && <ErrorState message={loadError} onRetry={retryLoad} />}
 
         {project && (
           <Stack spacing={3} sx={{ pb: 12 }}>
