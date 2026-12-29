@@ -1,48 +1,35 @@
 'use client';
 
-import {
-  TextField,
-  Typography,
-  Divider,
-  Button,
-} from '@mui/material';
-import { Dispatch, SetStateAction } from 'react';
-import { Project} from '../../_types/project';
-import { fileToBase64 } from '../../_services/FileToBase64';
+import { Stack, TextField } from '@mui/material';
+import { Contacts } from '../../_types/project';
+import { EditorProps } from './types';
 
-type ContactsEditorComponentProps = {
-  project: Project;
-  setProject: Dispatch<SetStateAction<Project>>
-};
-
-export default function ContactsEditorComponent({ project, setProject }: ContactsEditorComponentProps) {
+export default function ContactsEditorComponent({ project, update }: EditorProps) {
+  const set = (patch: Partial<Contacts>) => update({ contacts: { ...project.contacts, ...patch } });
 
   return (
-      <>
-
- <TextField
-            label="LinkedIn URL"
-            value={project.contacts.linkedinUrl}
-            onChange={(e) =>
-              setProject({ ...project, contacts: {...project.contacts, linkedinUrl: e.target.value} })
-            }
-          />
-
-          <TextField
-            label="Email"
-            value={project.contacts.email}
-            onChange={(e) =>
-              setProject({ ...project, contacts: {...project.contacts, email: e.target.value} })
-            }
-          />
-
-                    <TextField
-            label="Github URL"
-            value={project.contacts.githubUrl}
-            onChange={(e) =>
-              setProject({ ...project, contacts: {...project.contacts, githubUrl: e.target.value} })
-            }
-          />
-      </>
+    <Stack spacing={2.5}>
+      <TextField
+        label="Email"
+        type="email"
+        helperText="Leave any field empty to hide it from the site."
+        value={project.contacts.email}
+        onChange={(e) => set({ email: e.target.value })}
+      />
+      <TextField
+        label="LinkedIn URL"
+        type="url"
+        placeholder="https://www.linkedin.com/in/…"
+        value={project.contacts.linkedinUrl}
+        onChange={(e) => set({ linkedinUrl: e.target.value })}
+      />
+      <TextField
+        label="GitHub URL"
+        type="url"
+        placeholder="https://github.com/…"
+        value={project.contacts.githubUrl}
+        onChange={(e) => set({ githubUrl: e.target.value })}
+      />
+    </Stack>
   );
 }

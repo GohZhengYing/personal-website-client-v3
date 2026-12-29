@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Personal website (client)
 
-## Getting Started
+Next.js 16 + MUI 7 portfolio site, statically exported and hosted on Netlify. Content comes from
+the companion NestJS API, and the site owner edits it at `/edit` after signing in at `/login`.
 
-First, run the development server:
+## Pages
+
+| Route       | Description                                                    |
+| ----------- | -------------------------------------------------------------- |
+| `/`         | Hero, skills, featured projects (first three) and contact CTA  |
+| `/projects` | All projects                                                   |
+| `/about`    | About me                                                       |
+| `/contacts` | Email / LinkedIn / GitHub                                      |
+| `/login`    | Owner sign-in (not indexed)                                    |
+| `/edit`     | Content editor with unsaved-change tracking (not indexed)     |
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env   # point NEXT_PUBLIC_SERVER_URL at the API
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command         | Description                                 |
+| --------------- | ------------------------------------------- |
+| `npm run dev`   | Start the dev server on http://localhost:3000 |
+| `npm run build` | Static export to `out/`                     |
+| `npm run lint`  | Lint                                        |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project layout
 
-## Learn More
+```
+app/
+  _common/    shared UI (cards, section headers, loading/error states)
+  _hooks/     usePortfolio: cached content fetch shared across pages
+  _layouts/   SiteLayout: header, mobile drawer, footer
+  _lib/       API client, site config, image compression
+  _types/     content types
+  edit/       content editor
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Uploaded images are downscaled and re-encoded in the browser (WebP) before being saved, which
+keeps the content document small.

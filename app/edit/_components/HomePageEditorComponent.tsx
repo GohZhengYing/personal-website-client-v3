@@ -1,61 +1,33 @@
 'use client';
 
-import {
-  TextField,
-  Typography,
-  Divider,
-} from '@mui/material';
-import { Dispatch, SetStateAction } from 'react';
-import { Project} from '../../_types/project';
-import { fileToBase64 } from '../../_services/FileToBase64';
+import { Stack, TextField } from '@mui/material';
+import { EditorProps } from './types';
+import ImageField from './ImageField';
 
-type HomePageEditorComponentProps = {
-  project: Project;
-  setProject: Dispatch<SetStateAction<Project>>
-};
-
-export default function HomePageEditorComponent({ project, setProject }: HomePageEditorComponentProps) {
-
+export default function HomePageEditorComponent({ project, update }: EditorProps) {
   return (
-      <>
-
-          <TextField
-            label="Home Page Header"
-            value={project.homePageHeader}
-            onChange={(e) =>
-              setProject({ ...project, homePageHeader: e.target.value })
-            }
-          />
-
-          <TextField
-            label="Home Page Body"
-            multiline
-            rows={3}
-            value={project.homePageBody}
-            onChange={(e) =>
-              setProject({ ...project, homePageBody: e.target.value })
-            }
-          />
-
-          <Divider />
-
-          <Typography variant="h6">Home Page Image</Typography>
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) =>
-              e.target.files &&
-              fileToBase64(e.target.files[0], (img) =>
-                setProject({ ...project, homePageImage: img })
-              )
-            }
-          />
-
-          {project.homePageImage && (
-            <img src={project.homePageImage} width={200} />
-          )}
-
-      </>
+    <Stack spacing={3}>
+      <TextField
+        label="Headline"
+        helperText="The large heading at the top of the home page."
+        value={project.homePageHeader}
+        onChange={(e) => update({ homePageHeader: e.target.value })}
+      />
+      <TextField
+        label="Introduction"
+        multiline
+        minRows={3}
+        value={project.homePageBody}
+        onChange={(e) => update({ homePageBody: e.target.value })}
+      />
+      <ImageField
+        label="Profile photo"
+        value={project.homePageImage}
+        onChange={(homePageImage) => update({ homePageImage })}
+        maxSize={800}
+        size={112}
+        rounded
+      />
+    </Stack>
   );
 }

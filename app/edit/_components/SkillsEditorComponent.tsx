@@ -1,92 +1,63 @@
 'use client';
 
-import {
-  Box,
-  Button,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { Dispatch, SetStateAction } from 'react';
-import { Project, Skill } from '../../_types/project';
-import { fileToBase64 } from '../../_services/FileToBase64';
+import { Box, Button, IconButton, Stack, TextField, Tooltip } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { Skill } from '../../_types/project';
+import { EditorProps } from './types';
+import ImageField from './ImageField';
 
-type SkillsEditorComponentProps = {
-  project: Project;
-  setProject: Dispatch<SetStateAction<Project>>
-};
+export default function SkillsEditorComponent({ project, update }: EditorProps) {
+  const skills = project.homePageSkills;
 
-export default function SkillsEditorComponent({ project, setProject }: SkillsEditorComponentProps) {
-
-
-  const updateSkill = (
-    index: number,
-    field: keyof Skill,
-    value: string
-  ) => {
-    const updated = [...project.homePageSkills];
-    updated[index][field] = value;
-    setProject({ ...project, homePageSkills: updated });
-  };
-
+  const setSkill = (index: number, patch: Partial<Skill>) =>
+    update({ homePageSkills: skills.map((s, i) => (i === index ? { ...s, ...patch } : s)) });
 
   return (
-      <>
+    <Stack spacing={2}>
+      {skills.map((s, i) => (
+        <Box
+          key={i}
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'stretch', sm: 'center' },
+            gap: 2,
+            p: 2,
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 2,
+          }}
+        >
+          <ImageField label="Icon" value={s.image} onChange={(image) => setSkill(i, { image })} maxSize={128} size={56} />
+          <TextField
+            label="Skill name"
+            size="small"
+            value={s.skill}
+            onChange={(e) => setSkill(i, { skill: e.target.value })}
+            sx={{ flex: 1 }}
+          />
+          <Tooltip title="Remove skill">
+            <IconButton
+              aria-label={`Remove ${s.skill || 'skill'}`}
+              color="error"
+              onClick={() => update({ homePageSkills: skills.filter((_, idx) => idx !== i) })}
+              sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}
+            >
+              <DeleteOutlineIcon />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      ))}
 
-         <Typography variant="h6">Skills</Typography>
-
-          {project.homePageSkills.map((s, i) => (
-            <Box key={i} display="flex" gap={2}>
-              <TextField
-                label="Skill"
-                value={s.skill}
-                onChange={(e) =>
-                  updateSkill(i, 'skill', e.target.value)
-                }
-              />
-
-              {s.image && <img src={s.image} width={200} />}
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) =>
-                  e.target.files &&
-                  fileToBase64(e.target.files[0], (img) =>
-                    updateSkill(i, 'image', img)
-                  )
-                }
-              />
-
-              <Button
-                color="error"
-                onClick={() =>
-                  setProject({
-                    ...project,
-                    homePageSkills: project.homePageSkills.filter(
-                      (_, idx) => idx !== i
-                    ),
-                  })
-                }
-              >
-                Delete
-              </Button>
-            </Box>
-          ))}
-
-          <Button
-            onClick={() =>
-              setProject({
-                ...project,
-                homePageSkills: [
-                  ...project.homePageSkills,
-                  { skill: '', image: '' },
-                ],
-              })
-            }
-          >
-            Add Skill
-          </Button>
-
-      </>
+      <Button
+        startIcon={<AddIcon />}
+        variant="outlined"
+        onClick={() => update({ homePageSkills: [...skills, { skill: '', image: '' }] })}
+        sx={{ alignSelf: 'flex-start' }}
+      >
+        Add skill
+      </Button>
+    </Stack>
   );
 }

@@ -1,128 +1,46 @@
 'use client';
 
-import {
-  Box,
-  Card,
-  CardContent,
-  Container,
-  Typography,
-  Chip,
-  CardActionArea,
-  Stack,
-} from '@mui/material';
-import Grid from '@mui/material/Grid';
-import NavigationLayout from '../_layouts/NavigationLayout';
-import { useEffect, useState } from 'react';
-import { Project } from '../_types/project';
-import { useProjects } from '../_hooks/useProjects';
+import { Box, Container, Typography } from '@mui/material';
+import SiteLayout from '../_layouts/SiteLayout';
+import ProjectCard from '../_common/ProjectCard';
+import SectionHeader from '../_common/SectionHeader';
+import { ErrorState, LoadingState } from '../_common/Status';
+import { usePortfolio } from '../_hooks/usePortfolio';
 
 export default function Projects() {
-  const [projectData, setProjectData] = useState<Project>({
-    homePageHeader: '',
-    homePageBody: '',
-    homePageImage: '',
-    homePageSkills: [],
-    projects: [],
-    aboutMe: '',
-    contacts: {
-      email: '',
-      linkedinUrl: '',
-      githubUrl: '',
-    },
-  });
-
-  useEffect(() => {
-    useProjects()
-      .then((res) => res.json())
-      .then((data) => setProjectData(data))
-      .catch(() => { });
-  }, []);
+  const { data, loading, error, retry } = usePortfolio();
 
   return (
-    <NavigationLayout>
-      <Container maxWidth="lg" sx={{ py: 6 }}>
-        <Typography variant="h4" fontWeight={600} gutterBottom>
-          Projects
-        </Typography>
+    <SiteLayout>
+      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
+        <SectionHeader
+          asPageTitle
+          eyebrow="Portfolio"
+          title="Projects"
+          subtitle="Things I've designed and built, from side projects to production work."
+        />
 
-        <Grid container spacing={4}>
-          {projectData.projects.map((project) => (
-            <Grid key={project.title} sx={{
-              width: '100%',
-            }}>
-              <Card
-                sx={{
-                  height: '100%',
-                  width: '100%',
-                  transition: '0.2s ease',
-                  '&:hover': {
-                    boxShadow: 4,
-                    transform: 'translateY(-4px)',
-                  },
-                }}
-              >
-                <CardActionArea
-                  href={project.link ? project.link : '/'}
-                  target="_blank"
-                  sx={{ height: '100%' }}
-                >
-                  <CardContent>
-                    {/* Project image */}
-                    {project.image && (
-                      <Box
-                        component="img"
-                        src={project.image}
-                        alt={project.title}
-                        sx={{
-                          width: '100%',
-                          height: 160,
-                          objectFit: 'scale-down',
-                          borderRadius: 1,
-                          mb: 2,
-                          borderWidth: '1px',
-                          borderStyle: 'solid',
-                          borderColor: '#ADD8E6',
-                          p: '5px'
-                        }}
-                      />
-                    )}
+        {loading && !data && <LoadingState />}
+        {error && !data && <ErrorState message={error} onRetry={retry} />}
 
-                    {/* Title */}
-                    <Typography variant="h6" fontWeight={600}>
-                      {project.title}
-                    </Typography>
+        {data && data.projects.length === 0 && (
+          <Typography color="text.secondary">No projects to show yet. Check back soon.</Typography>
+        )}
 
-                    {/* Description */}
-                    <Typography
-                      color="text.secondary"
-                      sx={{
-                        mt: 1,
-                        mb: 2,
-                        whiteSpace: 'pre-line',
-                      }}
-                    >
-                      {project.body}
-                    </Typography>
-
-
-                    {/* Skills */}
-                    <Stack direction="row" flexWrap="wrap">
-                      {project.skills.map((skill) => (
-                        <Chip
-                          key={skill}
-                          label={skill}
-                          size="small"
-                          sx={{ m: 0.5 }}
-                        />
-                      ))}
-                    </Stack>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
+        {data && data.projects.length > 0 && (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
+              gap: 3,
+            }}
+          >
+            {data.projects.map((project, i) => (
+              <ProjectCard key={`${project.title}-${i}`} project={project} />
+            ))}
+          </Box>
+        )}
       </Container>
-    </NavigationLayout>
+    </SiteLayout>
   );
 }

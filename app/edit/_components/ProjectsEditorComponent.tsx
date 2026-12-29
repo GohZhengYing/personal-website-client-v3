@@ -1,208 +1,156 @@
 'use client';
 
 import {
+  Autocomplete,
   Box,
   Button,
-  TextField,
-  Typography,
-  Divider,
+  Chip,
+  IconButton,
+  MenuItem,
   Stack,
-  Card,
-  CardContent,
+  TextField,
+  Tooltip,
+  Typography,
 } from '@mui/material';
-import { Dispatch, SetStateAction } from 'react';
-import { Project, ProjectItem } from '../../_types/project';
-import { fileToBase64 } from '../../_services/FileToBase64';
+import AddIcon from '@mui/icons-material/Add';
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { appPath } from '../../_lib/apps';
+import { ProjectItem } from '../../_types/project';
+import { EditorProps } from './types';
+import ImageField from './ImageField';
 
-type ProjectsEditorComponentProps = {
-  project: Project;
-  setProject: Dispatch<SetStateAction<Project>>;
-};
+const emptyItem: ProjectItem = { title: '', body: '', image: '', link: '', skills: [] };
 
-export default function ProjectsEditorComponent({
-  project,
-  setProject,
-}: ProjectsEditorComponentProps) {
-  const updateProjectItem = (
-    index: number,
-    field: keyof ProjectItem,
-    value: any
-  ) => {
-    const updated = [...project.projects];
-    updated[index][field] = value;
-    setProject({ ...project, projects: updated });
+export default function ProjectsEditorComponent({ project, update }: EditorProps) {
+  const items = project.projects;
+  const apps = project.apps.filter((a) => a.slug && a.name);
+  const skillOptions = project.homePageSkills.map((s) => s.skill).filter(Boolean);
+
+  const setItem = (index: number, patch: Partial<ProjectItem>) =>
+    update({ projects: items.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
+
+  const move = (from: number, to: number) => {
+    const next = [...items];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    update({ projects: next });
+  };
+
+  const remove = (index: number) => {
+    const name = items[index].title || `Project ${index + 1}`;
+    if (window.confirm(`Delete "${name}"? You can still discard changes before saving.`)) {
+      update({ projects: items.filter((_, i) => i !== index) });
+    }
   };
 
   return (
-    <Stack spacing={4}>
-      {project.projects.map((p, i) => (
-        <Card key={i} variant="outlined">
-          <CardContent>
-            <Stack spacing={3}>
-              {/* Header */}
-              <Typography variant="h6" fontWeight={600}>
-                Project {i + 1}
+    <Stack spacing={3}>
+      {items.map((p, i) => {
+        const linkInvalid = p.link.trim() !== '' && !/^(https?:\/\/|\/)/i.test(p.link.trim());
+        return (
+          <Box key={i} sx={{ p: { xs: 2, sm: 3 }, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+              <Typography fontWeight={600} noWrap sx={{ minWidth: 0 }}>
+                {p.title || `Project ${i + 1}`}
               </Typography>
+              <Stack direction="row" spacing={0.5}>
+                <Tooltip title="Move up">
+                  <span>
+                    <IconButton size="small" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                      <ArrowUpwardIcon fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+                <Tooltip title="Move down">
+                  <span>
+                    <IconButton
+                      size="small"
+                      aria-label="Move down"
+                      disabled={i === items.length - 1}
+                      onClick={() => move(i, i + 1)}
+                    >
+                      <ArrowDownwardIcon fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+                <Tooltip title="Delete project">
+                  <IconButton size="small" color="error" aria-label="Delete project" onClick={() => remove(i)}>
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+            </Stack>
 
-              {/* Title */}
-              <TextField
-                label="Title"
-                fullWidth
-                value={p.title}
-                onChange={(e) =>
-                  updateProjectItem(i, 'title', e.target.value)
-                }
-              />
-
-              {/* Body */}
+            <Stack spacing={2.5}>
+              <TextField label="Title" value={p.title} onChange={(e) => setItem(i, { title: e.target.value })} />
               <TextField
                 label="Description"
                 multiline
-                rows={3}
-                fullWidth
+                minRows={3}
                 value={p.body}
-                onChange={(e) =>
-                  updateProjectItem(i, 'body', e.target.value)
-                }
+                onChange={(e) => setItem(i, { body: e.target.value })}
               />
-
-              {/* Link */}
-              <TextField
-                label="Project Link"
-                fullWidth
-                value={p.link}
-                onChange={(e) =>
-                  updateProjectItem(i, 'link', e.target.value)
-                }
-              />
-
-              {/* Skills */}
-              <Box>
-                <Typography fontWeight={500} mb={1}>
-                  Skills
-                </Typography>
-
-                <Stack spacing={2}>
-                  {p.skills.map((s, si) => (
-                    <Stack
-                      key={si}
-                      direction="row"
-                      spacing={2}
-                      alignItems="center"
-                    >
-                      <TextField
-                        label={`Skill ${si + 1}`}
-                        value={s}
-                        onChange={(e) => {
-                          const temp = [...p.skills];
-                          temp[si] = e.target.value;
-                          updateProjectItem(i, 'skills', temp);
-                        }}
-                        sx={{ flex: 1 }}
-                      />
-
-                      <Button
-                        color="error"
-                        onClick={() => {
-                          const temp = [...p.skills];
-                          temp.splice(si, 1);
-                          updateProjectItem(i, 'skills', temp);
-                        }}
-                      >
-                        Delete
-                      </Button>
-                    </Stack>
-                  ))}
-
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      updateProjectItem(i, 'skills', [...p.skills, ''])
-                    }
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  label="Link"
+                  placeholder="https://"
+                  value={p.link}
+                  error={linkInvalid}
+                  helperText={
+                    linkInvalid
+                      ? 'Links should start with http://, https:// or /'
+                      : 'Optional. Cards without a link are not clickable.'
+                  }
+                  onChange={(e) => setItem(i, { link: e.target.value })}
+                />
+                {apps.length > 0 && (
+                  <TextField
+                    select
+                    label="…or link to an app"
+                    value={apps.some((a) => appPath(a.slug) === p.link) ? p.link : ''}
+                    onChange={(e) => setItem(i, { link: e.target.value })}
+                    helperText="Lets visitors try the app"
+                    sx={{ minWidth: { sm: 220 } }}
                   >
-                    + Add Skill
-                  </Button>
-                </Stack>
-              </Box>
-
-              {/* Image Upload */}
-              <Box>
-                <Typography fontWeight={500} mb={1}>
-                  Image
-                </Typography>
-
-                <Stack spacing={2}>
-                  <Button variant="outlined" component="label">
-                    Upload Image
-                    <input
-                      hidden
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) =>
-                        e.target.files &&
-                        fileToBase64(e.target.files[0], (img) =>
-                          updateProjectItem(i, 'image', img)
-                        )
-                      }
-                    />
-                  </Button>
-
-                  {p.image && (
-                    <Box
-                      component="img"
-                      src={p.image}
-                      sx={{
-                        width: 200,
-                        borderRadius: 1,
-                        border: '1px solid',
-                        borderColor: 'divider',
-                      }}
-                    />
-                  )}
-                </Stack>
-              </Box>
-
-              <Divider />
-
-              {/* Delete Project */}
-              <Button
-                color="error"
-                onClick={() =>
-                  setProject({
-                    ...project,
-                    projects: project.projects.filter(
-                      (_, idx) => idx !== i
-                    ),
+                    {apps.map((a) => (
+                      <MenuItem key={a.slug} value={appPath(a.slug)}>
+                        {a.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+              </Stack>
+              <Autocomplete
+                multiple
+                freeSolo
+                options={skillOptions}
+                value={p.skills}
+                onChange={(_, value) => setItem(i, { skills: value.map((v) => v.trim()).filter(Boolean) })}
+                renderValue={(value, getItemProps) =>
+                  value.map((option, index) => {
+                    const { key, ...itemProps } = getItemProps({ index });
+                    return <Chip key={key} size="small" label={option} {...itemProps} />;
                   })
                 }
-              >
-                Delete Project
-              </Button>
+                renderInput={(params) => (
+                  <TextField {...params} label="Tech stack" placeholder="Type and press Enter" />
+                )}
+              />
+              <ImageField label="Cover image" value={p.image} onChange={(image) => setItem(i, { image })} size={120} />
             </Stack>
-          </CardContent>
-        </Card>
-      ))}
+          </Box>
+        );
+      })}
 
-      {/* Add Project */}
       <Button
-        variant="contained"
-        onClick={() =>
-          setProject({
-            ...project,
-            projects: [
-              ...project.projects,
-              {
-                title: '',
-                body: '',
-                image: '',
-                link: '',
-                skills: [],
-              },
-            ],
-          })
-        }
+        startIcon={<AddIcon />}
+        variant="outlined"
+        onClick={() => update({ projects: [...items, { ...emptyItem }] })}
+        sx={{ alignSelf: 'flex-start' }}
       >
-        + Add Project
+        Add project
       </Button>
     </Stack>
   );
