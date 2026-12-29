@@ -6,6 +6,7 @@ import {
   Button,
   Chip,
   IconButton,
+  MenuItem,
   Stack,
   TextField,
   Tooltip,
@@ -15,6 +16,7 @@ import AddIcon from '@mui/icons-material/Add';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { appPath } from '../../_lib/apps';
 import { ProjectItem } from '../../_types/project';
 import { EditorProps } from './types';
 import ImageField from './ImageField';
@@ -23,6 +25,7 @@ const emptyItem: ProjectItem = { title: '', body: '', image: '', link: '', skill
 
 export default function ProjectsEditorComponent({ project, update }: EditorProps) {
   const items = project.projects;
+  const apps = project.apps.filter((a) => a.slug && a.name);
   const skillOptions = project.homePageSkills.map((s) => s.skill).filter(Boolean);
 
   const setItem = (index: number, patch: Partial<ProjectItem>) =>
@@ -45,7 +48,7 @@ export default function ProjectsEditorComponent({ project, update }: EditorProps
   return (
     <Stack spacing={3}>
       {items.map((p, i) => {
-        const linkInvalid = p.link.trim() !== '' && !/^https?:\/\//i.test(p.link.trim());
+        const linkInvalid = p.link.trim() !== '' && !/^(https?:\/\/|\/)/i.test(p.link.trim());
         return (
           <Box key={i} sx={{ p: { xs: 2, sm: 3 }, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
@@ -89,15 +92,36 @@ export default function ProjectsEditorComponent({ project, update }: EditorProps
                 value={p.body}
                 onChange={(e) => setItem(i, { body: e.target.value })}
               />
-              <TextField
-                label="Link"
-                placeholder="https://"
-                type="url"
-                value={p.link}
-                error={linkInvalid}
-                helperText={linkInvalid ? 'Links should start with http:// or https://' : 'Optional. Cards without a link are not clickable.'}
-                onChange={(e) => setItem(i, { link: e.target.value })}
-              />
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  label="Link"
+                  placeholder="https://"
+                  value={p.link}
+                  error={linkInvalid}
+                  helperText={
+                    linkInvalid
+                      ? 'Links should start with http://, https:// or /'
+                      : 'Optional. Cards without a link are not clickable.'
+                  }
+                  onChange={(e) => setItem(i, { link: e.target.value })}
+                />
+                {apps.length > 0 && (
+                  <TextField
+                    select
+                    label="…or link to an app"
+                    value={apps.some((a) => appPath(a.slug) === p.link) ? p.link : ''}
+                    onChange={(e) => setItem(i, { link: e.target.value })}
+                    helperText="Lets visitors try the app"
+                    sx={{ minWidth: { sm: 220 } }}
+                  >
+                    {apps.map((a) => (
+                      <MenuItem key={a.slug} value={appPath(a.slug)}>
+                        {a.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+              </Stack>
               <Autocomplete
                 multiple
                 freeSolo

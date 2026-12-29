@@ -1,5 +1,7 @@
 import { Box, Card, CardActionArea, Chip, Stack, Typography } from '@mui/material';
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
+import NextLink from 'next/link';
+import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import { ProjectItem } from '../_types/project';
 
 function CardBody({ project }: { project: ProjectItem }) {
@@ -7,6 +9,7 @@ function CardBody({ project }: { project: ProjectItem }) {
     <>
       <Box
         sx={{
+          position: 'relative',
           aspectRatio: '16 / 9',
           bgcolor: '#F1F5F9',
           borderBottom: '1px solid',
@@ -29,6 +32,15 @@ function CardBody({ project }: { project: ProjectItem }) {
             {project.title.charAt(0).toUpperCase()}
           </Typography>
         )}
+        {project.link.startsWith('/apps') && (
+          <Chip
+            icon={<PlayCircleOutlineIcon />}
+            label="Try it live"
+            size="small"
+            color="primary"
+            sx={{ position: 'absolute', top: 12, left: 12, fontWeight: 600 }}
+          />
+        )}
       </Box>
 
       <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 1.5, flexGrow: 1 }}>
@@ -36,7 +48,7 @@ function CardBody({ project }: { project: ProjectItem }) {
           <Typography component="h3" variant="h6" lineHeight={1.35}>
             {project.title}
           </Typography>
-          {project.link && (
+          {project.link && !project.link.startsWith('/') && (
             <ArrowOutwardIcon
               className="project-arrow"
               fontSize="small"
@@ -63,6 +75,8 @@ function CardBody({ project }: { project: ProjectItem }) {
 
 export default function ProjectCard({ project }: { project: ProjectItem }) {
   const interactive = Boolean(project.link);
+  // Site-relative links (e.g. an app page) open in the same tab.
+  const internal = project.link.startsWith('/');
 
   return (
     <Card
@@ -80,7 +94,15 @@ export default function ProjectCard({ project }: { project: ProjectItem }) {
         }),
       }}
     >
-      {interactive ? (
+      {interactive && internal ? (
+        <CardActionArea
+          component={NextLink}
+          href={project.link}
+          sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
+        >
+          <CardBody project={project} />
+        </CardActionArea>
+      ) : interactive ? (
         <CardActionArea
           href={project.link}
           target="_blank"

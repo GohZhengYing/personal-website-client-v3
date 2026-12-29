@@ -9,8 +9,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ErrorState, LoadingState } from '../_common/Status';
 import { setPortfolioCache } from '../_hooks/usePortfolio';
 import { ApiError, fetchPortfolio, getToken, logout, savePortfolio } from '../_lib/api';
+import { firstAppProblem } from '../_lib/apps';
 import { Project } from '../_types/project';
 import AboutEditorComponent from './_components/AboutEditorComponent';
+import AppsEditorComponent from './_components/AppsEditorComponent';
 import ContactsEditorComponent from './_components/ContactsEditorComponent';
 import EditorSection from './_components/EditorSection';
 import HomePageEditorComponent from './_components/HomePageEditorComponent';
@@ -69,8 +71,19 @@ export default function EditLayout() {
     setProject((prev) => (prev ? { ...prev, ...patch } : prev));
   }, []);
 
+  const sessionExpired = useCallback(() => {
+    setToast({ severity: 'error', message: 'Your session has expired. Please sign in again.' });
+    setTimeout(signOut, 1500);
+  }, [signOut]);
+
   const save = async () => {
     if (!project) return;
+    const problem = firstAppProblem(project.apps);
+    if (problem) {
+      setToast({ severity: 'error', message: `Fix before saving: ${problem}` });
+      document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
     setSaving(true);
     try {
       const updated = await savePortfolio(project);
@@ -80,8 +93,7 @@ export default function EditLayout() {
       setToast({ severity: 'success', message: 'Changes saved.' });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
-        setToast({ severity: 'error', message: 'Your session has expired. Please sign in again.' });
-        setTimeout(signOut, 1500);
+        sessionExpired();
       } else {
         setToast({ severity: 'error', message: `Save failed: ${(e as Error).message}` });
       }
@@ -137,6 +149,13 @@ export default function EditLayout() {
             </EditorSection>
             <EditorSection id="projects" title="Projects" description="Displayed in this order. The first three are featured on the home page.">
               <ProjectsEditorComponent project={project} update={update} />
+            </EditorSection>
+            <EditorSection
+              id="apps"
+              title="Apps"
+              description="Mobile apps visitors can run in the browser or install. Each gets its own page you can link to from a project."
+            >
+              <AppsEditorComponent project={project} update={update} onUnauthorized={sessionExpired} />
             </EditorSection>
             <EditorSection id="about" title="About">
               <AboutEditorComponent project={project} update={update} />

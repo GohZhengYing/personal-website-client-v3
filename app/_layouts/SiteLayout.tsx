@@ -38,6 +38,11 @@ function isActive(pathname: string, href: string) {
 
 export default function SiteLayout({ children, hideFooter = false }: SiteLayoutProps) {
   const pathname = usePathname() ?? '/';
+  const { data } = usePortfolio();
+  // The Apps page only appears in the menu once there is something to show on it.
+  const nav = data?.apps.length
+    ? [...siteConfig.nav.slice(0, 2), { label: 'Apps', href: '/apps' }, ...siteConfig.nav.slice(2)]
+    : siteConfig.nav;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
@@ -95,7 +100,7 @@ export default function SiteLayout({ children, hideFooter = false }: SiteLayoutP
             </Box>
 
             <Stack component="nav" aria-label="Main" direction="row" spacing={0.5} sx={{ display: { xs: 'none', md: 'flex' } }}>
-              {siteConfig.nav.map((item) => {
+              {nav.map((item) => {
                 const active = isActive(pathname, item.href);
                 return (
                   <Button
@@ -147,7 +152,7 @@ export default function SiteLayout({ children, hideFooter = false }: SiteLayoutP
           </IconButton>
         </Box>
         <List component="nav" aria-label="Main">
-          {siteConfig.nav.map((item) => (
+          {nav.map((item) => (
             <ListItemButton
               key={item.href}
               component={NextLink}
